@@ -76,16 +76,13 @@ Agents interact with the environment via a standardized FastAPI interface:
 ### 1. Local Setup
 ```bash
 # Clone the repository
-git clone https://huggingface.co/spaces/Navigam/jira-to-code
-cd jira-to-code
-
-# Create and activate environment
-uv venv
-source .venv/bin/activate  # Or .venv\Scripts\activate on Windows
-
-# Install dependencies
-uv pip install -e .
+git clone https://github.com/Navigam1108/openenv-jira-to-code.git
+cd openenv-jira-to-code
+uv sync --locked
 ```
+
+Start the local server with `uv run server` and check it at `http://localhost:7860/health`.
+Use `uv run pytest tests` to check that the benchmark loads its tasks from outside the project directory.
 
 ### 2. Run Inference
 ```bash

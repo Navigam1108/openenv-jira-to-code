@@ -22,7 +22,7 @@ load_dotenv()
 
 # Our environment for local/direct testing
 from server.env import JiraToCodeEnv
-from src.jira_to_code.models import JiraCodeAction
+from jira_to_code.models import JiraCodeAction
 
 # --- HACKATHON MANDATORY CONFIGURATION ---
 API_BASE_URL = os.getenv("API_BASE_URL") or "https://router.huggingface.co/v1"

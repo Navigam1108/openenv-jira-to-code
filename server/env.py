@@ -9,30 +9,30 @@ from typing import Tuple, Dict, Any
 import sys
 
 from openenv.core.env_server import Environment, State
-from src.jira_to_code.models import JiraCodeAction, JiraCodeObservation
+from jira_to_code import models
 
 
 class JiraToCodeEnv(Environment):
     TASKS = {
         "easy": {
-            "dir": "src/jira_to_code/tasks/easy",
+            "dir": "easy",
             "ticket": (
                 "TICKET-101: Fix the off-by-one bug in calculator.add() function. "
                 "It should correctly sum two numbers."
             ),
         },
         "easy_2": {
-            "dir": "src/jira_to_code/tasks/easy_2",
+            "dir": "easy_2",
             "ticket": (
                 "TICKET-102: Fix the bug in string_utils.count_vowels(). "
                 "It currently only counts lowercase vowels but should be case-insensitive."
             ),
         },
-        "easy_3": {"dir": "src/jira_to_code/tasks/easy_3", "ticket": "TICKET-E3: The API endpoint crashes with a KeyError when a user payload doesn't contain an optional 'phone_number' field. Change dictionary indexing to .get() with a fallback."},
-        "easy_4": {"dir": "src/jira_to_code/tasks/easy_4", "ticket": "TICKET-E4: Off-by-One Pagination. get_page_bounds(page, size) misses the 10th item on page 1. Fix the math index logic."},
-        "easy_5": {"dir": "src/jira_to_code/tasks/easy_5", "ticket": "TICKET-E5: FastAPI Route Typo. Route signature is id instead of user_id. Fix the parameter mismatch."},
+        "easy_3": {"dir": "easy_3", "ticket": "TICKET-E3: The API endpoint crashes with a KeyError when a user payload doesn't contain an optional 'phone_number' field. Change dictionary indexing to .get() with a fallback."},
+        "easy_4": {"dir": "easy_4", "ticket": "TICKET-E4: Off-by-One Pagination. get_page_bounds(page, size) misses the 10th item on page 1. Fix the math index logic."},
+        "easy_5": {"dir": "easy_5", "ticket": "TICKET-E5: FastAPI Route Typo. Route signature is id instead of user_id. Fix the parameter mismatch."},
         "medium": {
-            "dir": "src/jira_to_code/tasks/medium",
+            "dir": "medium",
             "ticket": (
                 "TICKET-201: Implement format_user_data in formatter.py. "
                 "It should format dictionary data to 'LAST_NAME, First_name (Age: X)'. "
@@ -40,41 +40,41 @@ class JiraToCodeEnv(Environment):
             ),
         },
         "medium_2": {
-            "dir": "src/jira_to_code/tasks/medium_2",
+            "dir": "medium_2",
             "ticket": (
                 "TICKET-202: Implement validate_email() and validate_password() in validator.py. "
                 "Email: must have exactly one '@', at least 1 char before '@', a '.' after '@' with chars around it. "
                 "Password: at least 8 chars, one uppercase, one lowercase, one digit."
             ),
         },
-        "medium_3": {"dir": "src/jira_to_code/tasks/medium_3", "ticket": "TICKET-M3: Missing Authentication Middleware. A sensitive endpoint (/api/billing) is exposed. Import @require_auth from auth.py and apply it to the route in routes.py."},
-        "medium_4": {"dir": "src/jira_to_code/tasks/medium_4", "ticket": "TICKET-M4: N+1 Database Problem. Rewrite the ORM query to use a JOIN (e.g., select_related)."},
-        "medium_5": {"dir": "src/jira_to_code/tasks/medium_5", "ticket": "TICKET-M5: Flawed Regex Validation. validate_email rejects emails with a plus sign. Update regex to allow user+test@gmail.com."},
-        "medium_6": {"dir": "src/jira_to_code/tasks/medium_6", "ticket": "TICKET-M6: Incomplete Error Handling. fetching currency rates crashes on timeout. Wrap in try/except and return a cached fallback value."},
-        "medium_7": {"dir": "src/jira_to_code/tasks/medium_7", "ticket": "TICKET-M7: Stale Cache Bug. update_user_profile updates DB but forgets to call redis.delete('user:id'). Invalidate the cache."},
-        "medium_8": {"dir": "src/jira_to_code/tasks/medium_8", "ticket": "TICKET-M8: Timezone Naive Conversion. Event scheduling function creates naive datetimes. Make them UTC aware."},
-        "medium_9": {"dir": "src/jira_to_code/tasks/medium_9", "ticket": "TICKET-M9: State Machine Loophole. Cart state machine allows CANCELLED to SHIPPED. Add transition guards."},
-        "medium_10": {"dir": "src/jira_to_code/tasks/medium_10", "ticket": "TICKET-M10: Config Merge Overwrite. YAML merge completely overwrites nested dictionaries. Fix recursion logic."},
+        "medium_3": {"dir": "medium_3", "ticket": "TICKET-M3: Missing Authentication Middleware. A sensitive endpoint (/api/billing) is exposed. Import @require_auth from auth.py and apply it to the route in routes.py."},
+        "medium_4": {"dir": "medium_4", "ticket": "TICKET-M4: N+1 Database Problem. Rewrite the ORM query to use a JOIN (e.g., select_related)."},
+        "medium_5": {"dir": "medium_5", "ticket": "TICKET-M5: Flawed Regex Validation. validate_email rejects emails with a plus sign. Update regex to allow user+test@gmail.com."},
+        "medium_6": {"dir": "medium_6", "ticket": "TICKET-M6: Incomplete Error Handling. fetching currency rates crashes on timeout. Wrap in try/except and return a cached fallback value."},
+        "medium_7": {"dir": "medium_7", "ticket": "TICKET-M7: Stale Cache Bug. update_user_profile updates DB but forgets to call redis.delete('user:id'). Invalidate the cache."},
+        "medium_8": {"dir": "medium_8", "ticket": "TICKET-M8: Timezone Naive Conversion. Event scheduling function creates naive datetimes. Make them UTC aware."},
+        "medium_9": {"dir": "medium_9", "ticket": "TICKET-M9: State Machine Loophole. Cart state machine allows CANCELLED to SHIPPED. Add transition guards."},
+        "medium_10": {"dir": "medium_10", "ticket": "TICKET-M10: Config Merge Overwrite. YAML merge completely overwrites nested dictionaries. Fix recursion logic."},
         "hard": {
-            "dir": "src/jira_to_code/tasks/hard",
+            "dir": "hard",
             "ticket": (
                 "TICKET-301: Implement an LRUCache class in lru_cache.py with put() and get() methods. "
                 "O(1) time complexity expected. Evict least recently used when capacity is reached."
             ),
         },
         "hard_2": {
-            "dir": "src/jira_to_code/tasks/hard_2",
+            "dir": "hard_2",
             "ticket": (
                 "TICKET-302: Implement a DirectedGraph class in graph.py with add_edge(), "
                 "has_path() (BFS/DFS), and topological_sort() methods. "
                 "topological_sort() must return an empty list if a cycle is detected."
             ),
         },
-        "hard_3": {"dir": "src/jira_to_code/tasks/hard_3", "ticket": "TICKET-H3: Circular Dependency Resolution. models.py, utils.py, config.py. Extract shared logic into base.py."},
-        "hard_4": {"dir": "src/jira_to_code/tasks/hard_4", "ticket": "TICKET-H4: Race Condition in Thread Worker. Refactor the architecture to use queue.Queue."},
-        "hard_5": {"dir": "src/jira_to_code/tasks/hard_5", "ticket": "TICKET-H5: OOM Generator Fix. Readlines causes crash on 5GB file. Rewrite to yield generators."},
-        "hard_6": {"dir": "src/jira_to_code/tasks/hard_6", "ticket": "TICKET-H6: Implement Abstract Base Class. Implement StripeGateway matching PaymentGateway abstract class."},
-        "hard_7": {"dir": "src/jira_to_code/tasks/hard_7", "ticket": "TICKET-H7: Deadlock in Asyncio. Route acquires threading.Lock but forgets to release on exception. Use async context managers."},
+        "hard_3": {"dir": "hard_3", "ticket": "TICKET-H3: Circular Dependency Resolution. models.py, utils.py, config.py. Extract shared logic into base.py."},
+        "hard_4": {"dir": "hard_4", "ticket": "TICKET-H4: Race Condition in Thread Worker. Refactor the architecture to use queue.Queue."},
+        "hard_5": {"dir": "hard_5", "ticket": "TICKET-H5: OOM Generator Fix. Readlines causes crash on 5GB file. Rewrite to yield generators."},
+        "hard_6": {"dir": "hard_6", "ticket": "TICKET-H6: Implement Abstract Base Class. Implement StripeGateway matching PaymentGateway abstract class."},
+        "hard_7": {"dir": "hard_7", "ticket": "TICKET-H7: Deadlock in Asyncio. Route acquires threading.Lock but forgets to release on exception. Use async context managers."},
     }
 
     # Reward configuration
@@ -113,7 +113,7 @@ class JiraToCodeEnv(Environment):
         total = passed + failed + errors
         return passed, max(total, 1)
 
-    def reset(self) -> JiraCodeObservation:
+    def reset(self) -> models.JiraCodeObservation:
         self.step_count = 0
         if self.workspace_dir and Path(self.workspace_dir).exists():
             shutil.rmtree(self.workspace_dir)
@@ -123,22 +123,24 @@ class JiraToCodeEnv(Environment):
         if self.task_level not in self.TASKS:
             self.task_level = "easy"
 
-        self.task_source_dir = Path(self.TASKS[self.task_level]["dir"]).resolve()
-        self.jira_ticket = self.TASKS[self.task_level]["ticket"]
+        task = self.TASKS[self.task_level]
+        self.task_source_dir = Path(models.__file__).resolve().parent / "tasks" / task["dir"]
+        self.jira_ticket = task["ticket"]
 
         self.workspace_dir = tempfile.mkdtemp(prefix=f"jira_env_{self.task_level}_")
 
-        if self.task_source_dir.exists():
+        try:
             shutil.copytree(self.task_source_dir, self.workspace_dir, dirs_exist_ok=True)
-        else:
-            print(f"Warning: Task directory {self.task_source_dir} not found!")
+        except OSError:
+            self.close()
+            raise
 
-        return JiraCodeObservation(
+        return models.JiraCodeObservation(
             jira_ticket=self.jira_ticket,
             file_tree=self._get_file_tree(),
         )
 
-    def step(self, action: JiraCodeAction) -> Tuple[JiraCodeObservation, float, bool, Dict[str, Any]]:
+    def step(self, action: models.JiraCodeAction) -> Tuple[models.JiraCodeObservation, float, bool, Dict[str, Any]]:
         self.step_count += 1
         reward = 0.0
         done = False
@@ -224,7 +226,7 @@ class JiraToCodeEnv(Environment):
         # Enforce strictly bounded rewards for OpenEnv requirements (between 0.01 and 0.99)
         reward = max(0.01, min(0.99, reward))
 
-        obs = JiraCodeObservation(
+        obs = models.JiraCodeObservation(
             jira_ticket=self.jira_ticket,
             file_tree=self._get_file_tree(),
             current_file_content=current_file_content,

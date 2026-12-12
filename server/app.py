@@ -6,7 +6,7 @@ from openenv.core.env_server import create_web_interface_app
 
 # Update these imports!
 from server.env import JiraToCodeEnv
-from src.jira_to_code.models import JiraCodeAction, JiraCodeObservation
+from jira_to_code.models import JiraCodeAction, JiraCodeObservation
 
 env = JiraToCodeEnv
 
