@@ -1,0 +1,32 @@
+name: Benchmark CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  installed-benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.3"
+          python-version: ${{ matrix.python }}
+      - name: Build and install the wheel
+        run: |
+          uv sync --locked --no-install-project
+          uv build --wheel
+          uv pip install --no-deps dist/*.whl
+      - name: Verify the installed benchmark outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$GITHUB_WORKSPACE/.venv/bin/python" -I -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          "$GITHUB_WORKSPACE/.venv/bin/python" -I "$GITHUB_WORKSPACE/examples/offline_episode.py"

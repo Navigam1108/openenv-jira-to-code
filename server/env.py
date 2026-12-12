@@ -6,10 +6,15 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, Tuple
+from uuid import uuid4
 from xml.etree import ElementTree
 
 from openenv.core.env_server import Environment, State
 from jira_to_code import models
+
+
+class UnknownTaskError(ValueError):
+    """The requested benchmark task is not in the task catalog."""
 
 
 class JiraToCodeEnv(Environment):
@@ -84,6 +89,7 @@ class JiraToCodeEnv(Environment):
     def __init__(self):
         super().__init__()
         self.step_count = 0
+        self.episode_id = None
         self.workspace_dir = None
         self.task_level = "easy"
         self.task_source_dir = None
@@ -124,28 +130,42 @@ class JiraToCodeEnv(Environment):
             )
             return result.returncode, output, passed / max(len(executed), 1)
 
-    def reset(self) -> models.JiraCodeObservation:
-        self.step_count = 0
-        if self.workspace_dir and Path(self.workspace_dir).exists():
-            shutil.rmtree(self.workspace_dir)
+    def reset(
+        self,
+        seed: int | None = None,
+        episode_id: str | None = None,
+        *,
+        task_id: str | None = None,
+    ) -> models.JiraCodeObservation:
+        """Start an episode from a deterministic task fixture."""
+        if task_id is None:
+            configured = os.getenv("JIRA_TASK_LEVEL", "medium").lower()
+            task_level = configured if configured in self.TASKS else "easy"
+        else:
+            task_level = task_id.strip().lower() if isinstance(task_id, str) else ""
+            if task_level not in self.TASKS:
+                raise UnknownTaskError(f"Unknown Jira task. Choose from: {', '.join(self.TASKS)}")
 
-        # Re-read task level from environment variable on every reset
-        self.task_level = os.getenv("JIRA_TASK_LEVEL", "medium").lower()
-        if self.task_level not in self.TASKS:
-            self.task_level = "easy"
-
-        task = self.TASKS[self.task_level]
-        self.task_source_dir = Path(models.__file__).resolve().parent / "tasks" / task["dir"]
-        self.jira_ticket = task["ticket"]
-
-        self.workspace_dir = tempfile.mkdtemp(prefix=f"jira_env_{self.task_level}_")
+        task = self.TASKS[task_level]
+        task_source_dir = Path(models.__file__).resolve().parent / "tasks" / task["dir"]
+        next_state = State(
+            episode_id=episode_id if episode_id is not None else f"jira-{task_level}-{uuid4().hex}",
+        )
+        workspace_dir = tempfile.mkdtemp(prefix=f"jira_env_{task_level}_")
 
         try:
-            shutil.copytree(self.task_source_dir, self.workspace_dir, dirs_exist_ok=True)
-        except OSError:
+            shutil.copytree(task_source_dir, workspace_dir, dirs_exist_ok=True)
             self.close()
+        except OSError:
+            shutil.rmtree(workspace_dir, ignore_errors=True)
             raise
 
+        self.workspace_dir = workspace_dir
+        self.task_level = task_level
+        self.task_source_dir = task_source_dir
+        self.jira_ticket = task["ticket"]
+        self.step_count = 0
+        self.episode_id = next_state.episode_id
         return models.JiraCodeObservation(
             jira_ticket=self.jira_ticket,
             file_tree=self._get_file_tree(),
@@ -219,6 +239,8 @@ class JiraToCodeEnv(Environment):
         reward = max(0.01, min(0.99, reward))
 
         obs = models.JiraCodeObservation(
+            reward=reward,
+            done=done,
             jira_ticket=self.jira_ticket,
             file_tree=self._get_file_tree(),
             current_file_content=current_file_content,
@@ -229,10 +251,11 @@ class JiraToCodeEnv(Environment):
 
     def state(self) -> State:
         return State(
-            episode_id=f"jira-{self.task_level}-{self.step_count}",
+            episode_id=self.episode_id,
             step_count=self.step_count,
         )
 
     def close(self):
         if self.workspace_dir and Path(self.workspace_dir).exists():
             shutil.rmtree(self.workspace_dir)
+        self.workspace_dir = None

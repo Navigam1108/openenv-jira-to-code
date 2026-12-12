@@ -197,7 +197,6 @@ def run_agent_episode(client: OpenAI, task_name: str) -> tuple:
     Run a full agent episode for one task.
     Returns: (score, steps_taken, rewards, success)
     """
-    os.environ["JIRA_TASK_LEVEL"] = task_name
     env = JiraToCodeEnv()
 
     rewards: List[float] = []
@@ -208,7 +207,7 @@ def run_agent_episode(client: OpenAI, task_name: str) -> tuple:
     log_start(task=task_name, env=BENCHMARK, model=MODEL_NAME)
 
     try:
-        obs = env.reset()
+        obs = env.reset(task_id=task_name)
 
         task_max_steps = 10 if "easy" in task_name else 20
 

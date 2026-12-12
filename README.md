@@ -84,6 +84,18 @@ uv sync --locked
 Start the local server with `uv run server` and check it at `http://localhost:7860/health`.
 Use `uv run pytest tests` to check task loading and grading.
 
+### Reproduce a benchmark episode offline
+
+```bash
+uv run --locked python examples/offline_episode.py
+```
+
+The example starts the `easy` calculator task, records the starter reward, fixes `calculator.py` in the temporary workspace, and submits it. Expect `Starter reward 0.02` and `Submission reward 0.99`. The example needs no model account or running server.
+
+For your own harness, use `env.reset(task_id="easy_4", episode_id="pagination-run")` to select a task explicitly. A server client can pass the same fields in the `data` object of a WebSocket `reset` message. The episode ID stays stable through subsequent steps. `JIRA_TASK_LEVEL` remains the default when no task is supplied.
+
+If your result differs, [open a benchmark issue](https://github.com/Navigam1108/openenv-jira-to-code/issues/new) with the task ID, Python version, command, and relevant pytest output.
+
 ### 2. Run Inference
 ```bash
 # Run the full baseline agent against all tasks
