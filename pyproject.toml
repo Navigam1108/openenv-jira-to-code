@@ -10,6 +10,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "pytest",
+    "pytest-asyncio",
     "openai",
     "python-dotenv"
 ]

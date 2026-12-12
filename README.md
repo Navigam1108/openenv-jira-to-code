@@ -82,7 +82,7 @@ uv sync --locked
 ```
 
 Start the local server with `uv run server` and check it at `http://localhost:7860/health`.
-Use `uv run pytest tests` to check that the benchmark loads its tasks from outside the project directory.
+Use `uv run pytest tests` to check task loading and grading.
 
 ### 2. Run Inference
 ```bash
@@ -112,7 +112,7 @@ The environment provides a dense, informative reward signal to guide agent learn
 *   **Strict Bounds (`0.01` to `0.99`)**: To comply with grading requirements, every step evaluated unconditionally maps to a boundary range strictly between 0 and 1. The literal 0.0 and 1.0 are actively bypassed.
 *   **Action & Thinking Weightage**: The first 3 orientation steps (e.g., listing/reading files, thinking) receive a `+0.02` bonus shaping token to reward early planning.
 *   **Efficiency Penalty**: For all steps beyond the 3rd step, a `-0.01` penalty is continuously applied to minimize rewards for agents taking excessively long.
-*   **Linear Partial Credit**: Intermediate `run_tests` and the final `submit` rewards are calculated proportionally as `(passed_tests / total_tests)`.
+*   **Linear Partial Credit**: Intermediate `run_tests` and final `submit` rewards use the pass fraction from pytest's JUnit report. Skipped tests are excluded. A submission with no executed tests earns no grading credit.
 
 ### 🧱 Episode & Workspace Design
 *   **Isolation & Reset**: Every `reset()` call generates a **cryptographically unique, isolated temporary directory**. This ensures the agent starts with a "Clean Slate" and prevents cross-contamination between tasks or episodes.

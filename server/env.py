@@ -1,12 +1,12 @@
 # server/env.py
 import os
-import re
 import shutil
-import tempfile
 import subprocess
-from pathlib import Path
-from typing import Tuple, Dict, Any
 import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, Tuple
+from xml.etree import ElementTree
 
 from openenv.core.env_server import Environment, State
 from jira_to_code import models
@@ -101,17 +101,28 @@ class JiraToCodeEnv(Environment):
                 tree.append(str(rel_path.relative_to(self.workspace_dir)))
         return tree
 
-    @staticmethod
-    def _parse_pytest_results(output: str) -> tuple[int, int]:
-        """Extract (passed, total) from pytest output for partial-credit scoring."""
-        match_passed = re.search(r'(\d+) passed', output)
-        passed = int(match_passed.group(1)) if match_passed else 0
-        match_failed = re.search(r'(\d+) failed', output)
-        failed = int(match_failed.group(1)) if match_failed else 0
-        match_error = re.search(r'(\d+) error', output)
-        errors = int(match_error.group(1)) if match_error else 0
-        total = passed + failed + errors
-        return passed, max(total, 1)
+    def _run_pytest(self) -> tuple[int, str, float]:
+        """Return the exit code, diagnostic output, and fraction of tests passed."""
+        with tempfile.TemporaryDirectory(prefix="jira_grading_") as report_dir:
+            report = Path(report_dir) / "results.xml"
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", "-v", "--junit-xml", str(report)],
+                cwd=self.workspace_dir,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            output = result.stdout + "\n" + result.stderr
+            if result.returncode not in (0, 1):
+                return result.returncode, output, 0.0
+
+            cases = ElementTree.parse(report).iter("testcase")
+            executed = [case for case in cases if case.find("skipped") is None]
+            passed = sum(
+                case.find("failure") is None and case.find("error") is None
+                for case in executed
+            )
+            return result.returncode, output, passed / max(len(executed), 1)
 
     def reset(self) -> models.JiraCodeObservation:
         self.step_count = 0
@@ -175,39 +186,20 @@ class JiraToCodeEnv(Environment):
                             current_file_content = action.content
                             reward = 0.05  # Small shaping reward for taking action
 
-            elif action.action_type == "run_tests":
-                result = subprocess.run(
-                    [sys.executable, "-m", "pytest", "-v"],
-                    cwd=self.workspace_dir,
-                    capture_output=True, text=True, timeout=30,
-                )
-                test_output = result.stdout + "\n" + result.stderr
-                passed, total = self._parse_pytest_results(test_output)
-
-                if result.returncode == 0:
-                    # All tests pass — strong positive signal
-                    reward = 0.1 + 0.4 * (passed / total)
-                elif result.returncode == 1:
-                    # Some tests fail — partial credit
-                    reward = 0.1 * (passed / total)
+            elif action.action_type in ("run_tests", "submit"):
+                exit_code, test_output, passed_fraction = self._run_pytest()
+                done = action.action_type == "submit"
+                if done:
+                    reward = (
+                        1.0 if exit_code == 0 and passed_fraction else 0.5 * passed_fraction
+                    )
+                elif exit_code == 0 and passed_fraction:
+                    reward = 0.1 + 0.4 * passed_fraction
+                elif exit_code == 1:
+                    reward = 0.1 * passed_fraction
                 else:
-                    # Collection error / crash
+                    # Collection error, crash, or no tests executed.
                     reward = -0.1
-
-            elif action.action_type == "submit":
-                result = subprocess.run(
-                    [sys.executable, "-m", "pytest", "-v"],
-                    cwd=self.workspace_dir,
-                    capture_output=True, text=True, timeout=30,
-                )
-                test_output = result.stdout + "\n" + result.stderr
-                passed, total = self._parse_pytest_results(test_output)
-                done = True
-
-                if result.returncode == 0:
-                    reward = 1.0  # Full marks
-                else:
-                    reward = 0.5 * (passed / total)  # Partial credit on submit
 
         except subprocess.TimeoutExpired:
             error = "Tests timed out after 30 seconds."
